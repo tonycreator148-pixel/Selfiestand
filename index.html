@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html>
 <head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Poster Selfie Booth</title>
 
 <style>
@@ -9,6 +13,8 @@ body{
 text-align:center;
 font-family:Arial;
 background:#f2f2f2;
+margin:0;
+padding:20px;
 }
 
 video{
@@ -28,6 +34,10 @@ border-radius:6px;
 cursor:pointer;
 }
 
+button:hover{
+background:#0056b3;
+}
+
 #result{
 margin-top:20px;
 width:320px;
@@ -44,7 +54,7 @@ display:none;
 
 <body>
 
-<h2>Poster Selfie Booth</h2>
+<h2>Poster Competition Selfie Booth</h2>
 
 <video id="video" autoplay playsinline></video>
 
@@ -61,20 +71,33 @@ display:none;
 
 <script>
 
-let video = document.getElementById("video")
+const video = document.getElementById("video")
 
 navigator.mediaDevices.getUserMedia({
 video:{
+width:{ideal:1920},
+height:{ideal:1080},
 facingMode:"user"
 }
-}).then(stream=>{
+})
+.then(stream=>{
 video.srcObject = stream
 })
 
 function capture(){
 
+// small delay so camera stabilizes
+setTimeout(processCapture,300)
+
+}
+
+function processCapture(){
+
 let canvas=document.getElementById("canvas")
 let ctx=canvas.getContext("2d")
+
+ctx.imageSmoothingEnabled = true
+ctx.imageSmoothingQuality = "high"
 
 let frame=new Image()
 frame.src="frame.png"
@@ -83,24 +106,36 @@ frame.onload=function(){
 
 ctx.clearRect(0,0,canvas.width,canvas.height)
 
-// draw frame first
+// draw frame
 ctx.drawImage(frame,0,0,1080,1350)
 
-// crop center square from camera
-let vw = video.videoWidth
-let vh = video.videoHeight
+// rectangle area of white box
+let x=313
+let y=494
+let w=455
+let h=432
 
-let size = Math.min(vw,vh)
+// clip to rectangle
+ctx.save()
 
-let sx = (vw-size)/2
-let sy = (vh-size)/2
+ctx.beginPath()
+ctx.rect(x,y,w,h)
+ctx.closePath()
+ctx.clip()
 
-// place inside frame window
-ctx.drawImage(
-video,
-sx,sy,size,size,
-210,380,660,470
-)
+// crop camera center
+let vw=video.videoWidth
+let vh=video.videoHeight
+
+let size=Math.min(vw,vh)
+
+let sx=(vw-size)/2
+let sy=(vh-size)/2
+
+// draw inside clipped area
+ctx.drawImage(video,sx,sy,size,size,x,y,w,h)
+
+ctx.restore()
 
 let img=canvas.toDataURL("image/png")
 
@@ -126,5 +161,4 @@ link.click()
 </script>
 
 </body>
-
 </html>
